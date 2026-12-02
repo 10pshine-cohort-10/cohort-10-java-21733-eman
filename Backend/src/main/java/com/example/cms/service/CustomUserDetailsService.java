@@ -1,4 +1,4 @@
-package com.example.cms.security;
+package com.example.cms.service;
 
 import com.example.cms.entity.User;
 import com.example.cms.repository.UserRepository;
