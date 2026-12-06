@@ -28,11 +28,11 @@ public class UserController {
     }
 
     @PutMapping("/change-password")
-    public ResponseEntity<CustomUserDetailsService> changePassword(
+    public ResponseEntity<Map<String, String>> changePassword(
             Authentication authentication,
             @Valid @RequestBody ChangePasswordRequest request
     ) {
         userService.changePassword(authentication.getName(), request);
-        return ResponseEntity.ok((CustomUserDetailsService) Map.of("message", "Password changed successfully"));
+        return ResponseEntity.ok(Map.of("message", "Password changed successfully"));
     }
 }

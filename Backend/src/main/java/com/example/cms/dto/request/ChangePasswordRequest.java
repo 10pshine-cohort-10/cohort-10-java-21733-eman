@@ -1,5 +1,6 @@
 package com.example.cms.dto.request;
 
+import com.example.cms.validation.MaxUtf8Bytes;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -9,7 +10,8 @@ public class ChangePasswordRequest {
     private String currentPassword;
 
     @NotBlank(message = "New password is required")
-    @Size(min = 6, max = 100, message = "New password must be between 6 and 100 characters")
+    @Size(min = 6, max = 72, message = "New password must be between 6 and 72 characters")
+    @MaxUtf8Bytes(value = 72, message = "New password is too long (max 72 bytes)")
     private String newPassword;
 
     public String getCurrentPassword() {

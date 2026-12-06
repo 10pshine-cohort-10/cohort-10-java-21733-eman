@@ -3,6 +3,7 @@ package com.example.cms.exception;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -36,13 +37,17 @@ public class GlobalExceptionHandler {
             NoResourceFoundException.class
     })
     public ResponseEntity<ErrorResponse> handleFrameworkClientErrors(Exception ex) {
-        HttpStatusCode status = (ex instanceof org.springframework.web.ErrorResponse er)
-                ? er.getStatusCode()
-                : HttpStatus.BAD_REQUEST;
+        HttpStatusCode status = HttpStatus.BAD_REQUEST;
+        HttpHeaders headers = new HttpHeaders();
+        if (ex instanceof org.springframework.web.ErrorResponse er) {
+            status = er.getStatusCode();
+            headers = er.getHeaders();
+        }
         HttpStatus resolved = HttpStatus.resolve(status.value());
         String reason = resolved != null ? resolved.getReasonPhrase() : "Error";
         log.warn("Client error ({}): {}", status.value(), ex.getMessage());
         return ResponseEntity.status(status)
+                .headers(headers)
                 .body(new ErrorResponse(status.value(), reason, ex.getMessage(), null));
     }
 
@@ -112,7 +117,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleUnreadableBody(HttpMessageNotReadableException ex) {
-        log.warn("Malformed request body: {}", ex.getMessage());
+        log.warn("Malformed request body");
         ErrorResponse response = new ErrorResponse(
                 HttpStatus.BAD_REQUEST.value(),
                 "Bad Request",

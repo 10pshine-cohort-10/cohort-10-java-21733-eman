@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.jspecify.annotations.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -66,6 +67,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         } catch (AuthenticationException ex) {
         log.warn("User authentication failed on request {}", request.getRequestURI());
         SecurityContextHolder.clearContext();
+        } catch (DataAccessException ex) {
+        log.error("Database error while authenticating request {}", request.getRequestURI(), ex);
+        SecurityContextHolder.clearContext();
+        response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+        response.setContentType("application/json");
+        response.getWriter().write(
+                "{\"status\":503,\"error\":\"Service Unavailable\",\"message\":\"Please try again later\"}");
+        return;
     }
 
         filterChain.doFilter(request, response);
