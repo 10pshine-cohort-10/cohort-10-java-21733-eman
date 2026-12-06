@@ -10,6 +10,7 @@ import com.example.cms.repository.UserRepository;
 import com.example.cms.security.JwtUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -40,8 +41,8 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        String email = normalizeEmail(request.getEmail());
-        String phone = normalizePhone(request.getPhoneNumber());
+        String email = (request.getEmail() == null || request.getEmail().isBlank()) ? null : request.getEmail().trim();
+        String phone = (request.getPhoneNumber() == null || request.getPhoneNumber().isBlank()) ? null : request.getPhoneNumber().trim();
 
         if (email == null && phone == null) {
             throw new BadRequestException("Either email or phone number is required for registration");
@@ -62,7 +63,12 @@ public class AuthService {
         user.setPhoneNumber(phone);
         user.setPassword(passwordEncoder.encode(request.getPassword()));
 
-        User savedUser = userRepository.save(user);
+        User savedUser;
+        try {
+            savedUser = userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException ex) {
+            throw new BadRequestException("An account with this email or phone number already exists");
+        }
         log.info("New user registered successfully with ID: {}", savedUser.getId());
 
         String token = jwtUtil.generateToken(savedUser.getLoginIdentifier());
@@ -77,7 +83,7 @@ public class AuthService {
                 new UsernamePasswordAuthenticationToken(lookup, request.getPassword())
         );
 
-        User user = userRepository.findByEmailOrPhoneNumber(lookup, lookup)
+        User user = userRepository.findByIdentifier(lookup)
                 .orElseThrow(() -> new BadRequestException("Invalid email/phone number or password"));
 
         log.info("User logged in successfully with ID: {}", user.getId());

@@ -1,7 +1,9 @@
 package com.example.cms.dto.request;
 
+import com.example.cms.validation.MaxUtf8Bytes;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public class RegisterRequest {
@@ -19,10 +21,12 @@ public class RegisterRequest {
     private String email;
 
     @Size(max = 25, message = "Phone number must not exceed 25 characters")
+    @Pattern(regexp = "^$|^\\+?[0-9][0-9\\s-]{6,24}$", message = "Invalid phone number format")
     private String phoneNumber;
 
     @NotBlank(message = "Password is required")
-    @Size(min = 6, max = 100, message = "Password must be between 6 and 100 characters")
+    @Size(min = 6, max = 72, message = "Password must be between 6 and 72 characters")
+    @MaxUtf8Bytes(value = 72, message = "Password is too long (max 72 bytes)")
     private String password;
 
     public String getFirstName() {

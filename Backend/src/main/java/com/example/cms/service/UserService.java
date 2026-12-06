@@ -55,7 +55,7 @@ public class UserService {
     }
 
     public User findUserByIdentifier(String identifier) {
-        return userRepository.findByEmailOrPhoneNumber(identifier, identifier)
+        return userRepository.findByIdentifier(identifier)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
     }
 }

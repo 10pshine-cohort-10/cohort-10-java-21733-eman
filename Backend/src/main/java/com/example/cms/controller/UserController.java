@@ -2,6 +2,7 @@ package com.example.cms.controller;
 
 import com.example.cms.dto.request.ChangePasswordRequest;
 import com.example.cms.dto.response.UserProfileResponse;
+import com.example.cms.service.CustomUserDetailsService;
 import com.example.cms.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -27,11 +28,11 @@ public class UserController {
     }
 
     @PutMapping("/change-password")
-    public ResponseEntity changePassword(
+    public ResponseEntity<CustomUserDetailsService> changePassword(
             Authentication authentication,
             @Valid @RequestBody ChangePasswordRequest request
     ) {
         userService.changePassword(authentication.getName(), request);
-        return ResponseEntity.ok(Map.of("message", "Password changed successfully"));
+        return ResponseEntity.ok((CustomUserDetailsService) Map.of("message", "Password changed successfully"));
     }
 }

@@ -17,10 +17,10 @@ public class User {
     @Column(name = "last_name", nullable = false, length = 100)
     private String lastName;
 
-    @Column(name = "email", length = 150)
+    @Column(name = "email", length = 150, unique = true)
     private String email;
 
-    @Column(name = "phone_number", length = 25)
+    @Column(name = "phone_number", length = 25, unique = true)
     private String phoneNumber;
 
     @Column(name = "password", nullable = false)

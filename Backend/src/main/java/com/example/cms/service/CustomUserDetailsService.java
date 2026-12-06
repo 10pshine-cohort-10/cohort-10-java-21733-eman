@@ -23,7 +23,7 @@ public class CustomUserDetailsService implements UserDetailsService {
         String normalized = identifier.trim();
         String lookup = normalized.contains("@") ? normalized.toLowerCase() : normalized;
 
-        User user = userRepository.findByEmailOrPhoneNumber(lookup, lookup)
+        User user = userRepository.findByIdentifier(lookup)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found with identifier: " + identifier));
 
         return new org.springframework.security.core.userdetails.User(
