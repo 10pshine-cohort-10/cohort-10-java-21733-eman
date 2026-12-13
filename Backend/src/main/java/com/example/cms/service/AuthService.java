@@ -9,6 +9,7 @@ import com.example.cms.exception.BadRequestException;
 import com.example.cms.repository.UserRepository;
 import com.example.cms.security.JwtUtil;
 import org.slf4j.Logger;
+import java.util.Locale;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -41,8 +42,8 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        String email = (request.getEmail() == null || request.getEmail().isBlank()) ? null : request.getEmail().trim();
-        String phone = (request.getPhoneNumber() == null || request.getPhoneNumber().isBlank()) ? null : request.getPhoneNumber().trim();
+        String email = normalizeEmail(request.getEmail());
+        String phone = normalizePhone(request.getPhoneNumber());
 
         if (email == null && phone == null) {
             throw new BadRequestException("Either email or phone number is required for registration");
@@ -77,7 +78,7 @@ public class AuthService {
 
     public AuthResponse login(LoginRequest request) {
         String rawIdentifier = request.getIdentifier().trim();
-        String lookup = rawIdentifier.contains("@") ? rawIdentifier.toLowerCase() : rawIdentifier;
+        String lookup = rawIdentifier.contains("@") ? normalizeEmail(rawIdentifier) : rawIdentifier;
 
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(lookup, request.getPassword())
@@ -96,7 +97,7 @@ public class AuthService {
         if (email == null || email.trim().isEmpty()) {
             return null;
         }
-        return email.trim().toLowerCase();
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 
     private String normalizePhone(String phone) {
