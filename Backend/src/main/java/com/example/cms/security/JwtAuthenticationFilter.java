@@ -62,8 +62,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             }
         } catch (JwtException | IllegalArgumentException ex) {
-            log.warn("Invalid JWT token on request {}: {}", request.getRequestURI(), ex.getMessage());
-            SecurityContextHolder.clearContext();
+        log.warn("Invalid JWT token on request {}: {}", request.getRequestURI(), ex.getClass().getSimpleName());
+        SecurityContextHolder.clearContext();
         } catch (AuthenticationException ex) {
         log.warn("User authentication failed on request {}", request.getRequestURI());
         SecurityContextHolder.clearContext();
