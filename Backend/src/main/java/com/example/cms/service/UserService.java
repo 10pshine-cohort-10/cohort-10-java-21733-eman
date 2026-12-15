@@ -38,7 +38,9 @@ public class UserService {
 
     @Transactional
     public void changePassword(String identifier, ChangePasswordRequest request) {
-        User user = findUserByIdentifier(identifier);
+        User user = userRepository.findByIdentifierForUpdate(identifier)
+          .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
 
         if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
             log.warn("Password change failed for user ID {}: incorrect current password", user.getId());

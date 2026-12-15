@@ -45,6 +45,10 @@ public class AuthService {
         String email = normalizeEmail(request.getEmail());
         String phone = normalizePhone(request.getPhoneNumber());
 
+        if (email != null && email.length() > 150) {
+            throw new BadRequestException("Email must not exceed 150 characters");
+        }
+
         if (email == null && phone == null) {
             throw new BadRequestException("Either email or phone number is required for registration");
         }
