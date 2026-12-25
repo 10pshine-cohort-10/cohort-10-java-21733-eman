@@ -1,27 +1,38 @@
-import { useEffect, useId } from 'react'
+import { useId, useLayoutEffect, useRef } from 'react'
 
-export default function Modal({ title, onClose, children }) {
+export default function Modal({ title, onClose, dismissible = true, children }) {
   const titleId = useId()
+  const dialogRef = useRef(null)
 
-  useEffect(() => {
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [onClose])
+  // A native modal dialog moves focus inside, traps Tab, makes the page inert
+  // and restores focus to the opener when it closes.
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
+
+  const dismiss = () => {
+    if (dismissible) onClose()
+  }
 
   return (
-    <div
-      className="modal-backdrop"
+    <dialog
+      ref={dialogRef}
+      className="modal"
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault()
+        dismiss()
+      }}
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose()
+        if (event.target === event.currentTarget) dismiss()
       }}
     >
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div className="modal-content">
         <h2 id={titleId}>{title}</h2>
         {children}
       </div>
-    </div>
+    </dialog>
   )
 }

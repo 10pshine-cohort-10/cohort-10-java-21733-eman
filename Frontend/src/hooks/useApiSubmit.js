@@ -17,5 +17,7 @@ export default function useApiSubmit(action) {
     }
   }
 
-  return [status, submit]
+  const reset = () => setStatus(IDLE)
+
+  return [status, submit, reset]
 }

@@ -3,9 +3,11 @@ package com.example.cms.service;
 import com.example.cms.dto.request.ContactRequest;
 import com.example.cms.dto.response.ContactResponse;
 import com.example.cms.dto.response.PageResponse;
+import org.springframework.transaction.annotation.Isolation;
 import com.example.cms.entity.Contact;
 import com.example.cms.entity.User;
 import com.example.cms.exception.BadRequestException;
+import com.example.cms.exception.ConflictException;
 import com.example.cms.exception.ResourceNotFoundException;
 import com.example.cms.repository.ContactRepository;
 import com.example.cms.repository.UserRepository;
@@ -28,10 +30,12 @@ public class ContactService {
 
     static final int MAX_PAGE_SIZE = 50;
     static final int MAX_SEARCH_LENGTH = 100;
+    static final int MAX_PAGE = Integer.MAX_VALUE / MAX_PAGE_SIZE;
     private static final String CONTACT_NOT_FOUND = "Contact not found";
 
     private final ContactRepository contactRepository;
     private final UserRepository userRepository;
+
 
     public ContactService(ContactRepository contactRepository, UserRepository userRepository) {
         this.contactRepository = contactRepository;
@@ -49,7 +53,7 @@ public class ContactService {
 
         Pageable pageable = PageRequest.of(
                 Math.max(page, 0),
-                Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
+                Math.clamp(page, 0, MAX_PAGE),
                 Sort.by("firstName", "lastName", "id"));
 
         Page<Contact> result = query.isEmpty()
@@ -80,18 +84,27 @@ public class ContactService {
         return toResponse(saved);
     }
 
-    @Transactional
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ContactResponse update(String identifier, Long id, ContactRequest request) {
+        if (request.revision() == null) {
+            throw new BadRequestException("Revision is required to update a contact");
+        }
         User user = getUser(identifier);
         Contact contact = contactRepository.findByIdAndUserIdForUpdate(id, user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException(CONTACT_NOT_FOUND));
+        if (contact.getRevision() != request.revision()) {
+            throw new ConflictException(
+                    "This contact was changed by someone else. Review the latest version and try again.");
+        }
         apply(contact, request);
+        contact.incrementRevision();
         Contact saved = contactRepository.saveAndFlush(contact);
         log.info("User {} updated contact {}", user.getId(), id);
         return toResponse(saved);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void delete(String identifier, Long id) {
         User user = getUser(identifier);
         Contact contact = contactRepository.findByIdAndUserIdForUpdate(id, user.getId())
@@ -142,6 +155,7 @@ public class ContactService {
     private ContactResponse toResponse(Contact contact) {
         return new ContactResponse(
                 contact.getId(),
+                contact.getRevision(),
                 contact.getFirstName(),
                 contact.getLastName(),
                 contact.getTitle(),

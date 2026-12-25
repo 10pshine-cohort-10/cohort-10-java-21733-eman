@@ -1,8 +1,8 @@
 import { changePassword } from '../../api/userApi'
 import useApiSubmit from '../../hooks/useApiSubmit'
 import useFormFields from '../../hooks/useFormFields'
-import FormField from '../common/FormField'
-import Modal from '../common/Modal'
+import FormField from '../../components/common/FormField'
+import Modal from '../../components/common/Modal'
 
 export default function ChangePasswordModal({ onClose, onChanged }) {
   const [fields, handleChange] = useFormFields({
@@ -23,7 +23,7 @@ export default function ChangePasswordModal({ onClose, onChanged }) {
   })
 
   return (
-    <Modal title="Change password" onClose={onClose}>
+    <Modal title="Change password" onClose={onClose} dismissible={!status.submitting}>
       <form onSubmit={submit}>
         {status.message && (
           <p className="alert" role="alert">
@@ -61,7 +61,7 @@ export default function ChangePasswordModal({ onClose, onChanged }) {
           required
         />
         <div className="modal-actions">
-          <button type="button" className="btn" onClick={onClose}>
+          <button type="button" className="btn" onClick={onClose} disabled={status.submitting}>
             Cancel
           </button>
           <button type="submit" className="btn btn-primary" disabled={status.submitting}>

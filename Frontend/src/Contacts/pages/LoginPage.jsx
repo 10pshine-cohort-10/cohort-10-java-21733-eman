@@ -1,8 +1,8 @@
 import { Link, useNavigate } from 'react-router-dom'
-import FormField from '../../../components/common/FormField'
-import { useAuth } from '../../../context/useAuth'
-import useApiSubmit from '../../../hooks/useApiSubmit'
-import useFormFields from '../../../hooks/useFormFields'
+import FormField from '../../components/common/FormField'
+import { useAuth } from '../../context/useAuth'
+import useApiSubmit from '../../hooks/useApiSubmit'
+import useFormFields from '../../hooks/useFormFields'
 
 export default function LoginPage() {
   const { login } = useAuth()

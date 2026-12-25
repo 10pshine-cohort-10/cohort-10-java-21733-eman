@@ -1,10 +1,10 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/common/Layout'
 import ProtectedRoute from './components/common/ProtectedRoute'
-import ContactsPage from './Contacts/Profile/pages/ContactsPage'
-import LoginPage from './Contacts/Profile/pages/LoginPage'
-import ProfilePage from './Contacts/Profile/pages/ProfilePage'
-import RegisterPage from './Contacts/Profile/pages/RegisterPage'
+import ContactsPage from './contacts/pages/ContactsPage'
+import LoginPage from './contacts/pages/LoginPage'
+import ProfilePage from './contacts/pages/ProfilePage'
+import RegisterPage from './contacts/pages/RegisterPage'
 import { AuthProvider } from './context/AuthContext'
 
 export default function App() {

@@ -266,24 +266,33 @@ td.actions {
   color: var(--muted);
 }
 
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
+dialog.modal {
+  width: min(520px, calc(100% - 2rem));
+  max-height: 90vh;
+  padding: 0;
+  color: inherit;
+  background: var(--surface);
+  border: none;
+  border-radius: 8px;
+}
+
+dialog.modal::backdrop {
   background: rgb(0 0 0 / 45%);
 }
 
-.modal {
-  width: 100%;
-  max-width: 520px;
-  max-height: 90vh;
-  overflow-y: auto;
+.modal-content {
   padding: 1.25rem;
-  background: var(--surface);
-  border-radius: 8px;
+}
+
+.conflict {
+  margin-bottom: 0.75rem;
+  padding: 0.75rem;
+  background: #fef3c7;
+  border-radius: 6px;
+}
+
+.conflict p {
+  margin: 0 0 0.5rem;
 }
 
 .modal-actions {

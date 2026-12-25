@@ -19,7 +19,9 @@ axiosClient.interceptors.request.use((config) => {
 axiosClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 && !isAuthUrl(error.config?.url)) {
+    // Only tear down the session that was actually refused, never a newer one.
+    const refusedCurrentSession = error.config?.headers?.Authorization === `Bearer ${getToken()}`
+    if (error.response?.status === 401 && !isAuthUrl(error.config?.url) && refusedCurrentSession) {
       clearToken()
       window.location.assign('/login')
     }

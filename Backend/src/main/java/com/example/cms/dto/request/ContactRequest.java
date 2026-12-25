@@ -2,6 +2,8 @@ package com.example.cms.dto.request;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
 import java.util.List;
@@ -19,9 +21,12 @@ public record ContactRequest(
         String title,
 
         @Size(max = 10, message = "A contact can have at most 10 email addresses")
-        List<@Valid EmailRequest> emails,
+        List<@NotNull(message = "Email entries must not be null") @Valid EmailRequest> emails,
 
         @Size(max = 10, message = "A contact can have at most 10 phone numbers")
-        List<@Valid PhoneRequest> phoneNumbers
+        List<@NotNull(message = "Phone entries must not be null") @Valid PhoneRequest> phoneNumbers,
+
+        @PositiveOrZero(message = "Revision must not be negative")
+        Long revision
 ) {
 }

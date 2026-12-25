@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { getContacts } from '../../../api/contactsApi'
-import { getApiError } from '../../../api/errors'
-import ConfirmDeleteModal from '../../../components/contacts/ConfirmDeleteModal'
-import ContactDetailsModal from '../../../components/contacts/ContactDetailsModal'
-import ContactFormModal from '../../../components/contacts/ContactFormModal'
+import { getContacts } from '../../api/contactsApi'
+import { getApiError } from '../../api/errors'
+import ConfirmDeleteModal from './ConfirmDeleteModal'
+import ContactDetailsModal from './ContactDetailsModal'
+import ContactFormModal from './ContactFormModal'
 
 const PAGE_SIZE = 10
 const EMPTY_PAGE = { content: [], totalPages: 0, totalElements: 0 }
@@ -32,7 +32,14 @@ export default function ContactsPage() {
     let ignore = false
     getContacts({ search, page, size: PAGE_SIZE })
       .then((response) => {
-        if (!ignore) setResult({ key: requestKey, data: response.data, error: '' })
+        if (ignore) return
+        const { totalPages } = response.data
+        if (page > 0 && page >= totalPages) {
+          // The current page no longer exists (e.g. its last contact was removed): step back.
+          setPage(Math.max(totalPages - 1, 0))
+        } else {
+          setResult({ key: requestKey, data: response.data, error: '' })
+        }
       })
       .catch((err) => {
         if (!ignore) setResult({ key: requestKey, data: EMPTY_PAGE, error: getApiError(err).message })
@@ -44,18 +51,9 @@ export default function ContactsPage() {
 
   const closeModal = () => setModal(null)
 
-  const handleSaved = () => {
+  const handleChanged = () => {
     closeModal()
     setReloadKey((key) => key + 1)
-  }
-
-  const handleDeleted = () => {
-    closeModal()
-    if (data.content.length === 1 && page > 0) {
-      setPage(page - 1)
-    } else {
-      setReloadKey((key) => key + 1)
-    }
   }
 
   return (
@@ -150,10 +148,10 @@ export default function ContactsPage() {
 
       {modal?.type === 'view' && <ContactDetailsModal contact={modal.contact} onClose={closeModal} />}
       {(modal?.type === 'create' || modal?.type === 'edit') && (
-        <ContactFormModal contact={modal.contact} onClose={closeModal} onSaved={handleSaved} />
+        <ContactFormModal contact={modal.contact} onClose={closeModal} onSaved={handleChanged} />
       )}
       {modal?.type === 'delete' && (
-        <ConfirmDeleteModal contact={modal.contact} onClose={closeModal} onDeleted={handleDeleted} />
+        <ConfirmDeleteModal contact={modal.contact} onClose={closeModal} onDeleted={handleChanged} />
       )}
     </section>
   )

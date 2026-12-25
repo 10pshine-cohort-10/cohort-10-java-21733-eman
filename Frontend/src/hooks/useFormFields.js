@@ -6,5 +6,5 @@ export default function useFormFields(initialValues) {
   const handleChange = (event) =>
     setValues((current) => ({ ...current, [event.target.name]: event.target.value }))
 
-  return [values, handleChange]
+  return [values, handleChange, setValues]
 }

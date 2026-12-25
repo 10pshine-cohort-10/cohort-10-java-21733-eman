@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { getApiError } from '../../../api/errors'
-import { getProfile } from '../../../api/userApi'
-import ChangePasswordModal from '../../../components/profile/ChangePasswordModal'
-import { useAuth } from '../../../context/useAuth'
+import { getApiError } from '../../api/errors'
+import { getProfile } from '../../api/userApi'
+import { useAuth } from '../../context/useAuth'
+import ChangePasswordModal from '../profile/ChangePasswordModal'
 
 export default function ProfilePage() {
   const { logout } = useAuth()

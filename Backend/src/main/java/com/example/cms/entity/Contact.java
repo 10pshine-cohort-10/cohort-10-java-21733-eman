@@ -44,6 +44,13 @@ public class Contact {
     @Column(name = "title", length = 100)
     private String title;
 
+    /**
+     * Edit precondition counter. Incremented on every update, including changes that only touch
+     * emails or phones, which a JPA @Version on this entity would not detect.
+     */
+    @Column(name = "revision", nullable = false)
+    private long revision;
+
     @OneToMany(mappedBy = "contact", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ContactEmail> emails = new ArrayList<>();
 
@@ -84,6 +91,10 @@ public class Contact {
         phones.add(phone);
     }
 
+    public void incrementRevision() {
+        revision++;
+    }
+
     public void clearEmails() {
         emails.clear();
     }
@@ -94,6 +105,10 @@ public class Contact {
 
     public Long getId() {
         return id;
+    }
+
+    public long getRevision() {
+        return revision;
     }
 
     public User getUser() {

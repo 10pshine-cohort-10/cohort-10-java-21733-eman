@@ -4,6 +4,7 @@ import java.util.List;
 
 public record ContactResponse(
         Long id,
+        long revision,
         String firstName,
         String lastName,
         String title,
