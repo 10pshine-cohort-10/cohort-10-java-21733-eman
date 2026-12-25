@@ -3,7 +3,6 @@ package com.example.cms.service;
 import com.example.cms.dto.request.ContactRequest;
 import com.example.cms.dto.response.ContactResponse;
 import com.example.cms.dto.response.PageResponse;
-import org.springframework.transaction.annotation.Isolation;
 import com.example.cms.entity.Contact;
 import com.example.cms.entity.User;
 import com.example.cms.exception.BadRequestException;
@@ -18,6 +17,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -29,13 +29,14 @@ public class ContactService {
     private static final Logger log = LoggerFactory.getLogger(ContactService.class);
 
     static final int MAX_PAGE_SIZE = 50;
-    static final int MAX_SEARCH_LENGTH = 100;
     static final int MAX_PAGE = Integer.MAX_VALUE / MAX_PAGE_SIZE;
+    static final int MAX_SEARCH_LENGTH = 100;
     private static final String CONTACT_NOT_FOUND = "Contact not found";
+    private static final String STALE_CONTACT =
+            "This contact was changed by someone else. Review the latest version and try again.";
 
     private final ContactRepository contactRepository;
     private final UserRepository userRepository;
-
 
     public ContactService(ContactRepository contactRepository, UserRepository userRepository) {
         this.contactRepository = contactRepository;
@@ -52,8 +53,8 @@ public class ContactService {
         }
 
         Pageable pageable = PageRequest.of(
-                Math.max(page, 0),
                 Math.clamp(page, 0, MAX_PAGE),
+                Math.clamp(size, 1, MAX_PAGE_SIZE),
                 Sort.by("firstName", "lastName", "id"));
 
         Page<Contact> result = query.isEmpty()
@@ -84,19 +85,14 @@ public class ContactService {
         return toResponse(saved);
     }
 
-
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public ContactResponse update(String identifier, Long id, ContactRequest request) {
         if (request.revision() == null) {
             throw new BadRequestException("Revision is required to update a contact");
         }
         User user = getUser(identifier);
-        Contact contact = contactRepository.findByIdAndUserIdForUpdate(id, user.getId())
-                .orElseThrow(() -> new ResourceNotFoundException(CONTACT_NOT_FOUND));
-        if (contact.getRevision() != request.revision()) {
-            throw new ConflictException(
-                    "This contact was changed by someone else. Review the latest version and try again.");
-        }
+        Contact contact = findForUpdate(user, id);
+        requireCurrentRevision(contact, request.revision());
         apply(contact, request);
         contact.incrementRevision();
         Contact saved = contactRepository.saveAndFlush(contact);
@@ -105,10 +101,10 @@ public class ContactService {
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public void delete(String identifier, Long id) {
+    public void delete(String identifier, Long id, long revision) {
         User user = getUser(identifier);
-        Contact contact = contactRepository.findByIdAndUserIdForUpdate(id, user.getId())
-                .orElseThrow(() -> new ResourceNotFoundException(CONTACT_NOT_FOUND));
+        Contact contact = findForUpdate(user, id);
+        requireCurrentRevision(contact, revision);
         contactRepository.delete(contact);
         log.info("User {} deleted contact {}", user.getId(), id);
     }
@@ -116,6 +112,17 @@ public class ContactService {
     private User getUser(String identifier) {
         return userRepository.findByIdentifier(identifier)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+    }
+
+    private Contact findForUpdate(User user, Long id) {
+        return contactRepository.findByIdAndUserIdForUpdate(id, user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException(CONTACT_NOT_FOUND));
+    }
+
+    private static void requireCurrentRevision(Contact contact, long revision) {
+        if (contact.getRevision() != revision) {
+            throw new ConflictException(STALE_CONTACT);
+        }
     }
 
     /**

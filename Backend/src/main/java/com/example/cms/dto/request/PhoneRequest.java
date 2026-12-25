@@ -14,4 +14,12 @@ public record PhoneRequest(
         @Pattern(regexp = "^\\+?[0-9][0-9\\s-]{6,24}$", message = "Invalid phone number format")
         String phoneNumber
 ) {
+
+    /**
+     * Trim before validation so the value that passes validation is the value that is stored.
+     */
+    public PhoneRequest {
+        label = label == null ? null : label.trim();
+        phoneNumber = phoneNumber == null ? null : phoneNumber.trim();
+    }
 }

@@ -1,10 +1,21 @@
+import { useState } from 'react'
 import { deleteContact } from '../../api/contactsApi'
-import useApiSubmit from '../../hooks/useApiSubmit'
 import Modal from '../../components/common/Modal'
+import useApiSubmit from '../../hooks/useApiSubmit'
 
-export default function ConfirmDeleteModal({ contact, onClose, onDeleted }) {
+export default function ConfirmDeleteModal({ contact, onClose, onDeleted, onStale }) {
+  const [stale, setStale] = useState(false)
+
   const [status, submit] = useApiSubmit(async () => {
-    await deleteContact(contact.id)
+    try {
+      await deleteContact(contact.id, contact.revision)
+    } catch (error) {
+      if (error.response?.status === 409) {
+        setStale(true)
+        onStale()
+      }
+      throw error
+    }
     onDeleted()
   })
 
@@ -27,7 +38,7 @@ export default function ConfirmDeleteModal({ contact, onClose, onDeleted }) {
           <button type="button" className="btn" onClick={onClose} disabled={status.submitting}>
             Cancel
           </button>
-          <button type="submit" className="btn btn-danger" disabled={status.submitting}>
+          <button type="submit" className="btn btn-danger" disabled={status.submitting || stale}>
             {status.submitting ? 'Deleting…' : 'Delete'}
           </button>
         </div>

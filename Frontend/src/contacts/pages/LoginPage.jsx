@@ -3,16 +3,23 @@ import FormField from '../../components/common/FormField'
 import { useAuth } from '../../context/useAuth'
 import useApiSubmit from '../../hooks/useApiSubmit'
 import useFormFields from '../../hooks/useFormFields'
+import useIsMounted from '../../hooks/useIsMounted'
 
 export default function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
+  const isMounted = useIsMounted()
   const [fields, handleChange] = useFormFields({ identifier: '', password: '' })
 
-  const [status, submit] = useApiSubmit(async () => {
+  const [status, submit, clearErrors] = useApiSubmit(async () => {
     await login(fields)
-    navigate('/contacts', { replace: true })
+    if (isMounted.current) navigate('/contacts', { replace: true })
   })
+
+  const handleEdit = (event) => {
+    handleChange(event)
+    clearErrors()
+  }
 
   return (
     <main className="auth-card">
@@ -28,7 +35,7 @@ export default function LoginPage() {
           name="identifier"
           autoComplete="username"
           value={fields.identifier}
-          onChange={handleChange}
+          onChange={handleEdit}
           error={status.fieldErrors.identifier}
           required
         />
@@ -38,7 +45,7 @@ export default function LoginPage() {
           name="password"
           autoComplete="current-password"
           value={fields.password}
-          onChange={handleChange}
+          onChange={handleEdit}
           error={status.fieldErrors.password}
           required
         />

@@ -161,6 +161,27 @@ input[aria-invalid='true'] {
   border-radius: 6px;
   cursor: pointer;
 }
+.plain-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.rows {
+  min-width: 0;
+}
+
+.row-item input,
+.row-item select {
+  min-width: 0;
+}
+
+@media (max-width: 480px) {
+  .row-item {
+    grid-template-columns: 1fr;
+  }
+}
 
 .btn:disabled {
   opacity: 0.55;

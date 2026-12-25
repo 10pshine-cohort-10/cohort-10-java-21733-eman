@@ -3,10 +3,12 @@ import FormField from '../../components/common/FormField'
 import { useAuth } from '../../context/useAuth'
 import useApiSubmit from '../../hooks/useApiSubmit'
 import useFormFields from '../../hooks/useFormFields'
+import useIsMounted from '../../hooks/useIsMounted'
 
 export default function RegisterPage() {
   const { register } = useAuth()
   const navigate = useNavigate()
+  const isMounted = useIsMounted()
   const [fields, handleChange] = useFormFields({
     firstName: '',
     lastName: '',
@@ -15,13 +17,18 @@ export default function RegisterPage() {
     password: '',
   })
 
-  const [status, submit] = useApiSubmit(async () => {
+  const [status, submit, clearErrors] = useApiSubmit(async () => {
     const details = Object.fromEntries(
       Object.entries(fields).filter(([, value]) => value.trim() !== ''),
     )
     await register(details)
-    navigate('/contacts', { replace: true })
+    if (isMounted.current) navigate('/contacts', { replace: true })
   })
+
+  const handleEdit = (event) => {
+    handleChange(event)
+    clearErrors()
+  }
 
   return (
     <main className="auth-card">
@@ -36,7 +43,7 @@ export default function RegisterPage() {
           label="First name"
           name="firstName"
           value={fields.firstName}
-          onChange={handleChange}
+          onChange={handleEdit}
           error={status.fieldErrors.firstName}
           required
         />
@@ -44,7 +51,7 @@ export default function RegisterPage() {
           label="Last name"
           name="lastName"
           value={fields.lastName}
-          onChange={handleChange}
+          onChange={handleEdit}
           error={status.fieldErrors.lastName}
           required
         />
@@ -54,7 +61,7 @@ export default function RegisterPage() {
           name="email"
           autoComplete="email"
           value={fields.email}
-          onChange={handleChange}
+          onChange={handleEdit}
           error={status.fieldErrors.email}
         />
         <FormField
@@ -63,7 +70,7 @@ export default function RegisterPage() {
           name="phoneNumber"
           autoComplete="tel"
           value={fields.phoneNumber}
-          onChange={handleChange}
+          onChange={handleEdit}
           error={status.fieldErrors.phoneNumber}
         />
         <p className="hint">Provide an email, a phone number, or both.</p>
@@ -74,7 +81,7 @@ export default function RegisterPage() {
           autoComplete="new-password"
           minLength={6}
           value={fields.password}
-          onChange={handleChange}
+          onChange={handleEdit}
           error={status.fieldErrors.password}
           required
         />

@@ -1,10 +1,10 @@
 import { useId, useState } from 'react'
 import { createContact, getContact, updateContact } from '../../api/contactsApi'
-import useApiSubmit from '../../hooks/useApiSubmit'
-import useFormFields from '../../hooks/useFormFields'
 import FieldError from '../../components/common/FieldError'
 import FormField from '../../components/common/FormField'
 import Modal from '../../components/common/Modal'
+import useApiSubmit from '../../hooks/useApiSubmit'
+import useFormFields from '../../hooks/useFormFields'
 import ContactDetails from './ContactDetails'
 
 const EMAIL_LABELS = ['Work', 'Personal', 'Other']
@@ -17,62 +17,62 @@ const toFields = (contact) => ({
 })
 const toEmailRows = (contact) => contact?.emails.map(({ label, email }) => ({ label, email })) ?? []
 const toPhoneRows = (contact) =>
-    contact?.phoneNumbers.map(({ label, phoneNumber }) => ({ label, phoneNumber })) ?? []
+  contact?.phoneNumbers.map(({ label, phoneNumber }) => ({ label, phoneNumber })) ?? []
 
 function LabeledRows({ title, addLabel, name, valueKey, type, labels, rows, setRows, fieldErrors }) {
   const baseId = useId()
   const listErrorId = `${baseId}-list-error`
 
   const update = (index, patch) =>
-      setRows(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)))
+    setRows(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)))
   const remove = (index) => setRows(rows.filter((_, i) => i !== index))
   const add = () => setRows([...rows, { label: labels[0], [valueKey]: '' }])
 
   return (
-      <fieldset className="rows" aria-describedby={fieldErrors[name] ? listErrorId : undefined}>
-        <legend>{title}</legend>
-        {rows.map((row, index) => {
-          const labelError = fieldErrors[`${name}[${index}].label`]
-          const valueError = fieldErrors[`${name}[${index}].${valueKey}`]
-          const labelErrorId = `${baseId}-${index}-label-error`
-          const valueErrorId = `${baseId}-${index}-value-error`
-          const options = labels.includes(row.label) ? labels : [...labels, row.label]
+    <fieldset className="rows" aria-describedby={fieldErrors[name] ? listErrorId : undefined}>
+      <legend>{title}</legend>
+      {rows.map((row, index) => {
+        const labelError = fieldErrors[`${name}[${index}].label`]
+        const valueError = fieldErrors[`${name}[${index}].${valueKey}`]
+        const labelErrorId = `${baseId}-${index}-label-error`
+        const valueErrorId = `${baseId}-${index}-value-error`
+        const options = labels.includes(row.label) ? labels : [...labels, row.label]
 
-          return (
-              <div className="row-item" key={index}>
-                <select
-                    aria-label={`${title} label ${index + 1}`}
-                    aria-invalid={Boolean(labelError)}
-                    aria-describedby={labelError ? labelErrorId : undefined}
-                    value={row.label}
-                    onChange={(event) => update(index, { label: event.target.value })}
-                >
-                  {options.map((label) => (
-                      <option key={label}>{label}</option>
-                  ))}
-                </select>
-                <input
-                    aria-label={`${title} ${index + 1}`}
-                    aria-invalid={Boolean(valueError)}
-                    aria-describedby={valueError ? valueErrorId : undefined}
-                    type={type}
-                    required
-                    value={row[valueKey]}
-                    onChange={(event) => update(index, { [valueKey]: event.target.value })}
-                />
-                <button type="button" className="btn-link danger" onClick={() => remove(index)}>
-                  Remove
-                </button>
-                <FieldError id={labelErrorId} message={labelError} />
-                <FieldError id={valueErrorId} message={valueError} />
-              </div>
-          )
-        })}
-        <FieldError id={listErrorId} message={fieldErrors[name]} />
-        <button type="button" className="btn-link" onClick={add}>
-          + Add {addLabel}
-        </button>
-      </fieldset>
+        return (
+          <div className="row-item" key={index}>
+            <select
+              aria-label={`${title} label ${index + 1}`}
+              aria-invalid={Boolean(labelError)}
+              aria-describedby={labelError ? labelErrorId : undefined}
+              value={row.label}
+              onChange={(event) => update(index, { label: event.target.value })}
+            >
+              {options.map((label) => (
+                <option key={label}>{label}</option>
+              ))}
+            </select>
+            <input
+              aria-label={`${title} ${index + 1}`}
+              aria-invalid={Boolean(valueError)}
+              aria-describedby={valueError ? valueErrorId : undefined}
+              type={type}
+              required
+              value={row[valueKey]}
+              onChange={(event) => update(index, { [valueKey]: event.target.value })}
+            />
+            <button type="button" className="btn-link danger" onClick={() => remove(index)}>
+              Remove
+            </button>
+            <FieldError id={labelErrorId} message={labelError} />
+            <FieldError id={valueErrorId} message={valueError} />
+          </div>
+        )
+      })}
+      <FieldError id={listErrorId} message={fieldErrors[name]} />
+      <button type="button" className="btn-link" onClick={add}>
+        + Add {addLabel}
+      </button>
+    </fieldset>
   )
 }
 
@@ -83,7 +83,7 @@ export default function ContactFormModal({ contact, onClose, onSaved }) {
   const [revision, setRevision] = useState(contact?.revision)
   const [latest, setLatest] = useState(null)
 
-  const [status, submit, resetStatus] = useApiSubmit(async () => {
+  const [status, submit, clearErrors] = useApiSubmit(async () => {
     const payload = { ...fields, emails, phoneNumbers: phones, revision }
     try {
       if (contact) {
@@ -100,10 +100,24 @@ export default function ContactFormModal({ contact, onClose, onSaved }) {
     onSaved()
   })
 
+  // Any edit makes the previous validation feedback obsolete (row removal also shifts indexes).
+  const editFields = (event) => {
+    handleChange(event)
+    clearErrors()
+  }
+  const editEmails = (rows) => {
+    setEmails(rows)
+    clearErrors()
+  }
+  const editPhones = (rows) => {
+    setPhones(rows)
+    clearErrors()
+  }
+
   const keepMine = () => {
     setRevision(latest.revision)
     setLatest(null)
-    resetStatus()
+    clearErrors()
   }
 
   const loadLatest = () => {
@@ -112,96 +126,98 @@ export default function ContactFormModal({ contact, onClose, onSaved }) {
     setPhones(toPhoneRows(latest))
     setRevision(latest.revision)
     setLatest(null)
-    resetStatus()
+    clearErrors()
   }
 
   return (
-      <Modal
-          title={contact ? 'Edit contact' : 'New contact'}
-          onClose={onClose}
-          dismissible={!status.submitting}
-      >
-        <form onSubmit={submit}>
-          {status.message && (
-              <p className="alert" role="alert">
-                {status.message}
-              </p>
-          )}
-          {latest && (
-              <div className="conflict">
-                <p>Compare the latest version, then choose how to continue.</p>
-                <details>
-                  <summary>Latest version</summary>
-                  <ContactDetails contact={latest} />
-                </details>
-                <div className="modal-actions">
-                  <button type="button" className="btn" onClick={loadLatest}>
-                    Use latest version
-                  </button>
-                  <button type="button" className="btn" onClick={keepMine}>
-                    Keep my changes
-                  </button>
-                </div>
-              </div>
-          )}
-          <FormField
-              label="First name"
-              name="firstName"
-              value={fields.firstName}
-              onChange={handleChange}
-              error={status.fieldErrors.firstName}
-              required
-          />
-          <FormField
-              label="Last name"
-              name="lastName"
-              value={fields.lastName}
-              onChange={handleChange}
-              error={status.fieldErrors.lastName}
-              required
-          />
-          <FormField
-              label="Title"
-              name="title"
-              value={fields.title}
-              onChange={handleChange}
-              error={status.fieldErrors.title}
-          />
-          <LabeledRows
-              title="Email addresses"
-              addLabel="email"
-              name="emails"
-              valueKey="email"
-              type="email"
-              labels={EMAIL_LABELS}
-              rows={emails}
-              setRows={setEmails}
-              fieldErrors={status.fieldErrors}
-          />
-          <LabeledRows
-              title="Phone numbers"
-              addLabel="phone number"
-              name="phoneNumbers"
-              valueKey="phoneNumber"
-              type="tel"
-              labels={PHONE_LABELS}
-              rows={phones}
-              setRows={setPhones}
-              fieldErrors={status.fieldErrors}
-          />
-          <div className="modal-actions">
-            <button type="button" className="btn" onClick={onClose} disabled={status.submitting}>
-              Cancel
-            </button>
-            <button
-                type="submit"
-                className="btn btn-primary"
-                disabled={status.submitting || Boolean(latest)}
-            >
-              {status.submitting ? 'Saving…' : 'Save'}
-            </button>
+    <Modal
+      title={contact ? 'Edit contact' : 'New contact'}
+      onClose={onClose}
+      dismissible={!status.submitting}
+    >
+      <form onSubmit={submit}>
+        {status.message && (
+          <p className="alert" role="alert">
+            {status.message}
+          </p>
+        )}
+        {latest && (
+          <div className="conflict">
+            <p>Compare the latest version, then choose how to continue.</p>
+            <details>
+              <summary>Latest version</summary>
+              <ContactDetails contact={latest} />
+            </details>
+            <div className="modal-actions">
+              <button type="button" className="btn" onClick={loadLatest}>
+                Use latest version
+              </button>
+              <button type="button" className="btn" onClick={keepMine}>
+                Keep my changes
+              </button>
+            </div>
           </div>
-        </form>
-      </Modal>
+        )}
+        <fieldset className="plain-fieldset" disabled={status.submitting}>
+          <FormField
+            label="First name"
+            name="firstName"
+            value={fields.firstName}
+            onChange={editFields}
+            error={status.fieldErrors.firstName}
+            required
+          />
+          <FormField
+            label="Last name"
+            name="lastName"
+            value={fields.lastName}
+            onChange={editFields}
+            error={status.fieldErrors.lastName}
+            required
+          />
+          <FormField
+            label="Title"
+            name="title"
+            value={fields.title}
+            onChange={editFields}
+            error={status.fieldErrors.title}
+          />
+          <LabeledRows
+            title="Email addresses"
+            addLabel="email"
+            name="emails"
+            valueKey="email"
+            type="email"
+            labels={EMAIL_LABELS}
+            rows={emails}
+            setRows={editEmails}
+            fieldErrors={status.fieldErrors}
+          />
+          <LabeledRows
+            title="Phone numbers"
+            addLabel="phone number"
+            name="phoneNumbers"
+            valueKey="phoneNumber"
+            type="tel"
+            labels={PHONE_LABELS}
+            rows={phones}
+            setRows={editPhones}
+            fieldErrors={status.fieldErrors}
+          />
+        </fieldset>
+        <div className="modal-actions">
+          <button type="button" className="btn" onClick={onClose} disabled={status.submitting}>
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={status.submitting || Boolean(latest)}
+          >
+            {status.submitting ? 'Saving…' : 'Save'}
+          </button>
+        </div>
+      </form>
+    </Modal>
   )
 }

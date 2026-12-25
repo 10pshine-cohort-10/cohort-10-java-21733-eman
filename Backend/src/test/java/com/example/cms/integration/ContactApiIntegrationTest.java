@@ -120,7 +120,7 @@ class ContactApiIntegrationTest {
                 .andExpect(jsonPath("$.emails.length()").value(1))
                 .andExpect(jsonPath("$.emails[0].id").isNumber());
 
-        mockMvc.perform(delete(CONTACTS_URL + "/" + id).header(AUTHORIZATION, bearer))
+        mockMvc.perform(delete(CONTACTS_URL + "/" + id).header(AUTHORIZATION, bearer).param("revision", "1"))
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get(CONTACTS_URL + "/" + id).header(AUTHORIZATION, bearer))
@@ -142,7 +142,7 @@ class ContactApiIntegrationTest {
                         .content(updateJson("Hacked", "Name", 0)))
                 .andExpect(status().isNotFound());
 
-        mockMvc.perform(delete(CONTACTS_URL + "/" + id).header(AUTHORIZATION, intruder))
+        mockMvc.perform(delete(CONTACTS_URL + "/" + id).header(AUTHORIZATION, intruder).param("revision", "0"))
                 .andExpect(status().isNotFound());
 
         mockMvc.perform(get(CONTACTS_URL).header(AUTHORIZATION, intruder))
@@ -262,5 +262,48 @@ class ContactApiIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"firstName\":\"A\",\"lastName\":\"B\",\"emails\":[null]}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void deleteContact_withStaleRevision_returns409AndKeepsContact() throws Exception {
+        String bearer = registerAndGetBearerToken();
+        long id = createContact(bearer, "Ayesha", "Khan");
+
+        mockMvc.perform(put(CONTACTS_URL + "/" + id)
+                        .header(AUTHORIZATION, bearer)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updateJson("Aisha", "Khan", 0)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(delete(CONTACTS_URL + "/" + id).header(AUTHORIZATION, bearer).param("revision", "0"))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(get(CONTACTS_URL + "/" + id).header(AUTHORIZATION, bearer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.firstName").value("Aisha"));
+    }
+
+    @Test
+    void deleteContact_withoutRevision_returns400() throws Exception {
+        String bearer = registerAndGetBearerToken();
+        long id = createContact(bearer, "Ayesha", "Khan");
+
+        mockMvc.perform(delete(CONTACTS_URL + "/" + id).header(AUTHORIZATION, bearer))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void listContacts_withDefaultPaging_returnsFirstPage() throws Exception {
+        String bearer = registerAndGetBearerToken();
+        createContact(bearer, "Ayesha", "Khan");
+
+        mockMvc.perform(get(CONTACTS_URL).header(AUTHORIZATION, bearer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.size").value(10));
+
+        mockMvc.perform(get(CONTACTS_URL).header(AUTHORIZATION, bearer).param("size", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.size").value(5));
     }
 }

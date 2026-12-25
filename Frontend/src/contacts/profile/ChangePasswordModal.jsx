@@ -1,8 +1,8 @@
+import FormField from '../../components/common/FormField'
+import Modal from '../../components/common/Modal'
 import { changePassword } from '../../api/userApi'
 import useApiSubmit from '../../hooks/useApiSubmit'
 import useFormFields from '../../hooks/useFormFields'
-import FormField from '../../components/common/FormField'
-import Modal from '../../components/common/Modal'
 
 export default function ChangePasswordModal({ onClose, onChanged }) {
   const [fields, handleChange] = useFormFields({
@@ -11,7 +11,7 @@ export default function ChangePasswordModal({ onClose, onChanged }) {
     confirmPassword: '',
   })
 
-  const [status, submit] = useApiSubmit(async () => {
+  const [status, submit, clearErrors] = useApiSubmit(async () => {
     if (fields.newPassword !== fields.confirmPassword) {
       throw new Error('New password and confirmation do not match')
     }
@@ -21,6 +21,11 @@ export default function ChangePasswordModal({ onClose, onChanged }) {
     })
     onChanged()
   })
+
+  const handleEdit = (event) => {
+    handleChange(event)
+    clearErrors()
+  }
 
   return (
     <Modal title="Change password" onClose={onClose} dismissible={!status.submitting}>
@@ -36,7 +41,7 @@ export default function ChangePasswordModal({ onClose, onChanged }) {
           name="currentPassword"
           autoComplete="current-password"
           value={fields.currentPassword}
-          onChange={handleChange}
+          onChange={handleEdit}
           error={status.fieldErrors.currentPassword}
           required
         />
@@ -47,7 +52,7 @@ export default function ChangePasswordModal({ onClose, onChanged }) {
           autoComplete="new-password"
           minLength={6}
           value={fields.newPassword}
-          onChange={handleChange}
+          onChange={handleEdit}
           error={status.fieldErrors.newPassword}
           required
         />
@@ -57,7 +62,7 @@ export default function ChangePasswordModal({ onClose, onChanged }) {
           name="confirmPassword"
           autoComplete="new-password"
           value={fields.confirmPassword}
-          onChange={handleChange}
+          onChange={handleEdit}
           required
         />
         <div className="modal-actions">

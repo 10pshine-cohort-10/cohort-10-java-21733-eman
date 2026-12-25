@@ -51,9 +51,11 @@ export default function ContactsPage() {
 
   const closeModal = () => setModal(null)
 
+  const reload = () => setReloadKey((key) => key + 1)
+
   const handleChanged = () => {
     closeModal()
-    setReloadKey((key) => key + 1)
+    reload()
   }
 
   return (
@@ -151,7 +153,8 @@ export default function ContactsPage() {
         <ContactFormModal contact={modal.contact} onClose={closeModal} onSaved={handleChanged} />
       )}
       {modal?.type === 'delete' && (
-        <ConfirmDeleteModal contact={modal.contact} onClose={closeModal} onDeleted={handleChanged} />
+        <ConfirmDeleteModal contact={modal.contact} onClose={closeModal} onDeleted={handleChanged}
+          onStale={reload} />
       )}
     </section>
   )

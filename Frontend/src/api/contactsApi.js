@@ -6,4 +6,5 @@ export const getContacts = ({ search, page, size }) =>
 export const getContact = (id) => axiosClient.get(`/contacts/${id}`)
 export const createContact = (contact) => axiosClient.post('/contacts', contact)
 export const updateContact = (id, contact) => axiosClient.put(`/contacts/${id}`, contact)
-export const deleteContact = (id) => axiosClient.delete(`/contacts/${id}`)
+export const deleteContact = (id, revision) =>
+  axiosClient.delete(`/contacts/${id}`, { params: { revision } })

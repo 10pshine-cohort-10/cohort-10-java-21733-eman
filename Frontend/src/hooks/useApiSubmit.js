@@ -17,7 +17,8 @@ export default function useApiSubmit(action) {
     }
   }
 
-  const reset = () => setStatus(IDLE)
+  // Drops stale feedback (e.g. when the user edits a field) without touching an active request.
+  const clearErrors = () => setStatus((current) => ({ ...current, message: '', fieldErrors: {} }))
 
-  return [status, submit, reset]
+  return [status, submit, clearErrors]
 }

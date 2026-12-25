@@ -13,19 +13,27 @@ export function AuthProvider({ children }) {
     setTokenState(next)
   }, [])
 
-  useEffect(() => onTokenChange(applyToken), [applyToken])
+  // A session change made in another tab also cancels any sign-in still pending in this one.
+  useEffect(
+    () =>
+      onTokenChange((next) => {
+        attemptRef.current += 1
+        applyToken(next)
+      }),
+    [applyToken],
+  )
 
   const authenticate = useCallback(
-      async (request, payload) => {
-        const attempt = ++attemptRef.current
-        const { data } = await request(payload)
-        if (attempt !== attemptRef.current) {
-          throw new Error('A newer sign-in replaced this request. Please try again.')
-        }
-        setToken(data.token)
-        applyToken(data.token)
-      },
-      [applyToken],
+    async (request, payload) => {
+      const attempt = ++attemptRef.current
+      const { data } = await request(payload)
+      if (attempt !== attemptRef.current) {
+        throw new Error('A newer sign-in replaced this request. Please try again.')
+      }
+      setToken(data.token)
+      applyToken(data.token)
+    },
+    [applyToken],
   )
 
   const login = useCallback((credentials) => authenticate(authApi.login, credentials), [authenticate])

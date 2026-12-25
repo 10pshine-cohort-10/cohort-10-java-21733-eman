@@ -62,8 +62,12 @@ public class ContactController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(Authentication authentication, @PathVariable Long id) {
-        contactService.delete(authentication.getName(), id);
+    public ResponseEntity<Void> delete(
+            Authentication authentication,
+            @PathVariable Long id,
+            @RequestParam long revision
+    ) {
+        contactService.delete(authentication.getName(), id, revision);
         return ResponseEntity.noContent().build();
     }
 }

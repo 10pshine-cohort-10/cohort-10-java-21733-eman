@@ -151,18 +151,6 @@ class ContactServiceTest {
     }
 
     @Test
-    void list_hugePageIndex_isCappedSoOffsetFitsInInt() {
-        when(contactRepository.findByUserId(eq(1L), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of()));
-
-        contactService.list(IDENTIFIER, null, Integer.MAX_VALUE, 50);
-
-        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-        verify(contactRepository).findByUserId(eq(1L), captor.capture());
-        assertEquals(ContactService.MAX_PAGE, captor.getValue().getPageNumber());
-    }
-
-    @Test
     void create_trimsValuesAndAssignsOwner() {
         ArgumentCaptor<Contact> captor = ArgumentCaptor.forClass(Contact.class);
         when(contactRepository.save(captor.capture())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -246,16 +234,65 @@ class ContactServiceTest {
         Contact existing = contactWith("Ayesha", "Khan");
         when(contactRepository.findByIdAndUserIdForUpdate(5L, 1L)).thenReturn(Optional.of(existing));
 
-        contactService.delete(IDENTIFIER, 5L);
+        contactService.delete(IDENTIFIER, 5L, 0L);
 
         verify(contactRepository).delete(existing);
+    }
+
+    @Test
+    void delete_staleRevision_throwsConflictAndKeepsContact() {
+        Contact existing = contactWith("Ayesha", "Khan");
+        existing.incrementRevision();
+        when(contactRepository.findByIdAndUserIdForUpdate(5L, 1L)).thenReturn(Optional.of(existing));
+
+        assertThrows(ConflictException.class, () -> contactService.delete(IDENTIFIER, 5L, 0L));
+
+        verify(contactRepository, never()).delete(any(Contact.class));
     }
 
     @Test
     void delete_contactOfAnotherUser_throwsNotFound() {
         when(contactRepository.findByIdAndUserIdForUpdate(7L, 1L)).thenReturn(Optional.empty());
 
-        assertThrows(ResourceNotFoundException.class, () -> contactService.delete(IDENTIFIER, 7L));
+        assertThrows(ResourceNotFoundException.class, () -> contactService.delete(IDENTIFIER, 7L, 0L));
         verify(contactRepository, never()).delete(any(Contact.class));
+    }
+
+    @Test
+    void list_usesRequestedPageAndSize() {
+        when(contactRepository.findByUserId(eq(1L), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        contactService.list(IDENTIFIER, null, 2, 5);
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(contactRepository).findByUserId(eq(1L), captor.capture());
+        assertEquals(2, captor.getValue().getPageNumber());
+        assertEquals(5, captor.getValue().getPageSize());
+    }
+
+    @Test
+    void list_defaultFirstPage_hasPositivePageSize() {
+        when(contactRepository.findByUserId(eq(1L), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        contactService.list(IDENTIFIER, null, 0, 10);
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(contactRepository).findByUserId(eq(1L), captor.capture());
+        assertEquals(0, captor.getValue().getPageNumber());
+        assertEquals(10, captor.getValue().getPageSize());
+    }
+
+    @Test
+    void list_hugePageIndex_isCappedSoOffsetFitsInInt() {
+        when(contactRepository.findByUserId(eq(1L), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        contactService.list(IDENTIFIER, null, Integer.MAX_VALUE, 50);
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(contactRepository).findByUserId(eq(1L), captor.capture());
+        assertEquals(ContactService.MAX_PAGE, captor.getValue().getPageNumber());
     }
 }

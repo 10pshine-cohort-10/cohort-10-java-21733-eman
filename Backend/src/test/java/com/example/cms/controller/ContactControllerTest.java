@@ -10,6 +10,7 @@ import com.example.cms.service.ContactService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
@@ -20,8 +21,10 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -213,10 +216,64 @@ class ContactControllerTest {
 
     @Test
     void delete_existingContact_returns204() throws Exception {
-        mockMvc.perform(delete("/api/contacts/1").principal(authentication))
+        mockMvc.perform(delete("/api/contacts/1").principal(authentication).param("revision", "0"))
                 .andExpect(status().isNoContent());
 
-        verify(contactService).delete(IDENTIFIER, 1L);
+        verify(contactService).delete(IDENTIFIER, 1L, 0L);
+    }
+
+    @Test
+    void delete_missingRevision_returns400() throws Exception {
+        mockMvc.perform(delete("/api/contacts/1").principal(authentication))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(contactService);
+    }
+
+    @Test
+    void delete_staleRevision_returns409() throws Exception {
+        doThrow(new ConflictException("This contact was changed by someone else."))
+                .when(contactService).delete(IDENTIFIER, 1L, 0L);
+
+        mockMvc.perform(delete("/api/contacts/1").principal(authentication).param("revision", "0"))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void create_phoneWithSurroundingSpaces_isTrimmedBeforeValidation() throws Exception {
+        when(contactService.create(eq(IDENTIFIER), any(ContactRequest.class))).thenReturn(sampleResponse());
+        String body = """
+                {"firstName":"Ayesha","lastName":"Khan",
+                 "phoneNumbers":[{"label":" home ","phoneNumber":" +92 300 1234567 "}]}
+                """;
+
+        mockMvc.perform(post("/api/contacts")
+                        .principal(authentication)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated());
+
+        ArgumentCaptor<ContactRequest> captor = ArgumentCaptor.forClass(ContactRequest.class);
+        verify(contactService).create(eq(IDENTIFIER), captor.capture());
+        assertEquals("+92 300 1234567", captor.getValue().phoneNumbers().get(0).phoneNumber());
+        assertEquals("home", captor.getValue().phoneNumbers().get(0).label());
+    }
+
+    @Test
+    void create_phoneTooShortOnceTrimmed_returns400() throws Exception {
+        String body = """
+                {"firstName":"Ayesha","lastName":"Khan",
+                 "phoneNumbers":[{"label":"home","phoneNumber":"123456 "}]}
+                """;
+
+        mockMvc.perform(post("/api/contacts")
+                        .principal(authentication)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.validationErrors['phoneNumbers[0].phoneNumber']").exists());
+
+        verifyNoInteractions(contactService);
     }
 
     @Test
