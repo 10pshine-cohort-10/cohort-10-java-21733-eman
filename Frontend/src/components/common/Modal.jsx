@@ -16,15 +16,22 @@ export default function Modal({ title, onClose, dismissible = true, children }) 
     if (dismissible) onClose()
   }
 
+  // Fallback for browsers that ignore closedby: if a native close slips through while locked, reopen.
+  const keepOpenWhileLocked = (event) => {
+    if (!dismissible && !event.currentTarget.open) event.currentTarget.showModal()
+  }
+
   return (
     <dialog
       ref={dialogRef}
       className="modal"
       aria-labelledby={titleId}
+      closedby={dismissible ? 'closerequest' : 'none'}
       onCancel={(event) => {
         event.preventDefault()
         dismiss()
       }}
+      onClose={keepOpenWhileLocked}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) dismiss()
       }}

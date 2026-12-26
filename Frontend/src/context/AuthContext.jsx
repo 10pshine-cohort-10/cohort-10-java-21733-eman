@@ -3,6 +3,10 @@ import * as authApi from '../api/authApi'
 import { clearToken, getToken, onTokenChange, setToken } from '../api/session'
 import { AuthContext } from './useAuth'
 
+const LOGIN_SUPERSEDED = 'Another sign-in replaced this one. Please try again.'
+const REGISTER_SUPERSEDED =
+  'Your account was created, but another sign-in took over this tab. Please log in with your new credentials.'
+
 export function AuthProvider({ children }) {
   const [token, setTokenState] = useState(getToken)
   const tokenRef = useRef(token)
@@ -24,11 +28,11 @@ export function AuthProvider({ children }) {
   )
 
   const authenticate = useCallback(
-    async (request, payload) => {
+    async (request, payload, supersededMessage) => {
       const attempt = ++attemptRef.current
       const { data } = await request(payload)
       if (attempt !== attemptRef.current) {
-        throw new Error('A newer sign-in replaced this request. Please try again.')
+        throw new Error(supersededMessage)
       }
       setToken(data.token)
       applyToken(data.token)
@@ -36,8 +40,14 @@ export function AuthProvider({ children }) {
     [applyToken],
   )
 
-  const login = useCallback((credentials) => authenticate(authApi.login, credentials), [authenticate])
-  const register = useCallback((details) => authenticate(authApi.register, details), [authenticate])
+  const login = useCallback(
+    (credentials) => authenticate(authApi.login, credentials, LOGIN_SUPERSEDED),
+    [authenticate],
+  )
+  const register = useCallback(
+    (details) => authenticate(authApi.register, details, REGISTER_SUPERSEDED),
+    [authenticate],
+  )
 
   const logout = useCallback(() => {
     attemptRef.current += 1
