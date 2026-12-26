@@ -150,7 +150,12 @@ export default function ContactsPage() {
 
       {modal?.type === 'view' && <ContactDetailsModal contact={modal.contact} onClose={closeModal} />}
       {(modal?.type === 'create' || modal?.type === 'edit') && (
-        <ContactFormModal contact={modal.contact} onClose={closeModal} onSaved={handleChanged} />
+        <ContactFormModal
+          contact={modal.contact}
+          onClose={closeModal}
+          onSaved={handleChanged}
+          onStale={reload}
+        />
       )}
       {modal?.type === 'delete' && (
         <ConfirmDeleteModal contact={modal.contact} onClose={closeModal} onDeleted={handleChanged}

@@ -30,8 +30,11 @@ export function AuthProvider({ children }) {
   const authenticate = useCallback(
     async (request, payload, supersededMessage) => {
       const attempt = ++attemptRef.current
+      const startToken = getToken()
       const { data } = await request(payload)
-      if (attempt !== attemptRef.current) {
+      // Compare against the shared slot too: another tab may have changed it before our
+      // storage notification arrived.
+      if (attempt !== attemptRef.current || getToken() !== startToken) {
         throw new Error(supersededMessage)
       }
       setToken(data.token)

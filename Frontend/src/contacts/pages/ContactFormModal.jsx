@@ -76,12 +76,19 @@ function LabeledRows({ title, addLabel, name, valueKey, type, labels, rows, setR
   )
 }
 
-export default function ContactFormModal({ contact, onClose, onSaved }) {
+export default function ContactFormModal({ contact, onClose, onSaved, onStale }) {
   const [fields, handleChange, setFields] = useFormFields(toFields(contact))
   const [emails, setEmails] = useState(() => toEmailRows(contact))
   const [phones, setPhones] = useState(() => toPhoneRows(contact))
   const [revision, setRevision] = useState(contact?.revision)
   const [latest, setLatest] = useState(null)
+  const [missing, setMissing] = useState(false)
+
+  // The contact was deleted elsewhere: refresh the list behind the dialog and lock Save.
+  const markMissing = () => {
+    setMissing(true)
+    onStale()
+  }
 
   const [status, submit, clearErrors] = useApiSubmit(async () => {
     const payload = { ...fields, emails, phoneNumbers: phones, revision }
@@ -92,8 +99,16 @@ export default function ContactFormModal({ contact, onClose, onSaved }) {
         await createContact(payload)
       }
     } catch (error) {
-      if (error.response?.status === 409) {
-        setLatest((await getContact(contact.id)).data)
+      const code = error.response?.status
+      if (code === 404) {
+        markMissing()
+      } else if (code === 409) {
+        try {
+          setLatest((await getContact(contact.id)).data)
+        } catch (lookupError) {
+          if (lookupError.response?.status === 404) markMissing()
+          throw lookupError
+        }
       }
       throw error
     }
@@ -136,7 +151,12 @@ export default function ContactFormModal({ contact, onClose, onSaved }) {
       dismissible={!status.submitting}
     >
       <form onSubmit={submit}>
-        {status.message && (
+        {missing && (
+          <p className="alert" role="alert">
+            This contact no longer exists. Your draft is kept here, but it can&apos;t be saved.
+          </p>
+        )}
+        {status.message && !missing && (
           <p className="alert" role="alert">
             {status.message}
           </p>
@@ -212,7 +232,7 @@ export default function ContactFormModal({ contact, onClose, onSaved }) {
           <button
             type="submit"
             className="btn btn-primary"
-            disabled={status.submitting || Boolean(latest)}
+            disabled={status.submitting || Boolean(latest) || missing}
           >
             {status.submitting ? 'Saving…' : 'Save'}
           </button>
