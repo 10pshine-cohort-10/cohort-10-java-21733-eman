@@ -3,6 +3,8 @@ import { deleteContact } from '../../api/contactsApi'
 import Modal from '../../components/common/Modal'
 import useApiSubmit from '../../hooks/useApiSubmit'
 
+const STALE_STATUSES = [404, 409]
+
 export default function ConfirmDeleteModal({ contact, onClose, onDeleted, onStale }) {
   const [stale, setStale] = useState(false)
 
@@ -10,12 +12,12 @@ export default function ConfirmDeleteModal({ contact, onClose, onDeleted, onStal
     try {
       await deleteContact(contact.id, contact.revision)
     } catch (error) {
-      if (error.response?.status === 409) {
-        setStale(true)
-        onStale()
-      }
-      throw error
+    if (STALE_STATUSES.includes(error.response?.status)) {
+      setStale(true)
+      onStale()
     }
+    throw error
+  }
     onDeleted()
   })
 
