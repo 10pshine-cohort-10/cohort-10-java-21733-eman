@@ -103,6 +103,7 @@ export default function ContactFormModal({ contact, onClose, onSaved, onStale })
       if (code === 404) {
         markMissing()
       } else if (code === 409) {
+        onStale()
         try {
           setLatest((await getContact(contact.id)).data)
         } catch (lookupError) {
