@@ -21,8 +21,14 @@ export default function RegisterPage() {
     const details = Object.fromEntries(
       Object.entries(fields).filter(([, value]) => value.trim() !== ''),
     )
-    await register(details)
-    if (isMounted.current) navigate('/contacts', { replace: true })
+    try {
+      await register(details)
+    } catch (error) {
+      if (error.request && !error.response) {
+        throw new Error('We could not confirm your registration. If it went through, log in with the same details.')
+      }
+      throw error
+    }
   })
 
   const handleEdit = (event) => {
