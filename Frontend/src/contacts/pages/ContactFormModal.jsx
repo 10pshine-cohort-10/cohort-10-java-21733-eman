@@ -164,7 +164,8 @@ export default function ContactFormModal({ contact, onClose, onSaved, onStale })
         )}
         {latest && (
           <div className="conflict">
-            <p>Compare the latest version, then choose how to continue.</p>
+              <p>Compare the latest version,
+                  then choose how to continue. Overwriting replaces the whole contact with your draft.</p>
             <details>
               <summary>Latest version</summary>
               <ContactDetails contact={latest} />
@@ -173,9 +174,9 @@ export default function ContactFormModal({ contact, onClose, onSaved, onStale })
               <button type="button" className="btn" onClick={loadLatest}>
                 Use latest version
               </button>
-              <button type="button" className="btn" onClick={keepMine}>
-                Keep my changes
-              </button>
+                <button type="button" className="btn" onClick={keepMine}>
+                    Overwrite with my version
+                </button>
             </div>
           </div>
         )}

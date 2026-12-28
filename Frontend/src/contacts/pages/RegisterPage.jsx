@@ -17,19 +17,20 @@ export default function RegisterPage() {
     password: '',
   })
 
-  const [status, submit, clearErrors] = useApiSubmit(async () => {
-    const details = Object.fromEntries(
-      Object.entries(fields).filter(([, value]) => value.trim() !== ''),
-    )
-    try {
-      await register(details)
-    } catch (error) {
-      if (error.request && !error.response) {
-        throw new Error('We could not confirm your registration. If it went through, log in with the same details.')
-      }
-      throw error
-    }
-  })
+    const [status, submit, clearErrors] = useApiSubmit(async () => {
+        const details = Object.fromEntries(
+            Object.entries(fields).filter(([, value]) => value.trim() !== ''),
+        )
+        try {
+            await register(details)
+        } catch (error) {
+            if (error.request && !error.response) {
+                throw new Error('We could not confirm your registration. If it went through, log in with the same details.')
+            }
+            throw error
+        }
+        if (isMounted.current) navigate('/contacts', { replace: true })
+    })
 
   const handleEdit = (event) => {
     handleChange(event)

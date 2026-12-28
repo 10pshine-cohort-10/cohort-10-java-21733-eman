@@ -22,11 +22,13 @@ export default function ContactsPage() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      setSearch(searchInput.trim())
+      const next = searchInput.trim()
+      if (next === search) return
+      setSearch(next)
       setPage(0)
     }, 300)
     return () => clearTimeout(timer)
-  }, [searchInput])
+  }, [searchInput, search])
 
   useEffect(() => {
     let ignore = false
