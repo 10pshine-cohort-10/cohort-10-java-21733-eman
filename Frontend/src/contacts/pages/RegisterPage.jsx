@@ -25,8 +25,13 @@ export default function RegisterPage() {
             await register(details)
         } catch (error) {
             if (error.request && !error.response) {
-                throw new Error('We could not confirm your registration. If it went through, log in with the same details.')
-            }
+                throw new Error('We could not confirm your registration. If it went through, log in with the same details.',
+                {
+                    cause:error
+                }
+
+            ,
+            )}
             throw error
         }
         if (isMounted.current) navigate('/contacts', { replace: true })
