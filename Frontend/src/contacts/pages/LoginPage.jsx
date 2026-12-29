@@ -51,7 +51,9 @@ export default function LoginPage() {
               required
           />
         </fieldset>
-        <button type="submit" className="btn btn-primary btn-block" disabled={status.submitting}></button>
+        <button type="submit" className="btn btn-primary btn-block" disabled={status.submitting}>
+          {status.submitting ? 'Logging in…' : 'Log in'}
+        </button>
       </form>
       <p className="auth-switch">
         New here? <Link to="/register">Create an account</Link>
