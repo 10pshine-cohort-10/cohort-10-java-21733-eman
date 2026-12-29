@@ -1,6 +1,5 @@
-package com.example.contact_management_system;
+package com.example.cms;
 
-import com.example.cms.ContactManagementSystemApplication;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
