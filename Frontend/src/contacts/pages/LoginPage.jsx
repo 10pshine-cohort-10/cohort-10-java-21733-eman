@@ -30,28 +30,28 @@ export default function LoginPage() {
             {status.message}
           </p>
         )}
-        <FormField
-          label="Email or phone number"
-          name="identifier"
-          autoComplete="username"
-          value={fields.identifier}
-          onChange={handleEdit}
-          error={status.fieldErrors.identifier}
-          required
-        />
-        <FormField
-          label="Password"
-          type="password"
-          name="password"
-          autoComplete="current-password"
-          value={fields.password}
-          onChange={handleEdit}
-          error={status.fieldErrors.password}
-          required
-        />
-        <button type="submit" className="btn btn-primary btn-block" disabled={status.submitting}>
-          {status.submitting ? 'Logging in…' : 'Log in'}
-        </button>
+        <fieldset className="plain-fieldset" disabled={status.submitting}>
+          <FormField
+              label="Email or phone number"
+              name="identifier"
+              autoComplete="username"
+              value={fields.identifier}
+              onChange={handleEdit}
+              error={status.fieldErrors.identifier}
+              required
+          />
+          <FormField
+              label="Password"
+              type="password"
+              name="password"
+              autoComplete="current-password"
+              value={fields.password}
+              onChange={handleEdit}
+              error={status.fieldErrors.password}
+              required
+          />
+        </fieldset>
+        <button type="submit" className="btn btn-primary btn-block" disabled={status.submitting}></button>
       </form>
       <p className="auth-switch">
         New here? <Link to="/register">Create an account</Link>

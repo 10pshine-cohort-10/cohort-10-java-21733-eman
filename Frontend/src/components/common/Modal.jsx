@@ -33,7 +33,12 @@ export default function Modal({ title, onClose, dismissible = true, children }) 
       }}
       onClose={keepOpenWhileLocked}
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) dismiss()
+        if (event.target !== event.currentTarget) return
+        // A press on the dialog's own scrollbar is inside its box; only presses outside dismiss.
+        const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect()
+        const outside =
+            event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom
+        if (outside) dismiss()
       }}
     >
       <div className="modal-content">
